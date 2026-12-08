@@ -328,6 +328,7 @@ const server = createServer(async (req, res) => {
   }
   res.setHeader('x-content-type-options', 'nosniff');
   res.setHeader('x-frame-options', 'DENY');
+  res.setHeader('cross-origin-resource-policy', 'same-origin');
   res.setHeader('referrer-policy', 'strict-origin-when-cross-origin');
   res.setHeader('permissions-policy', 'camera=(), geolocation=(), microphone=(self)');
   res.setHeader(

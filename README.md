@@ -46,7 +46,7 @@ Para servir a compilação localmente, execute `npm run build` e depois `npm sta
 O backend usa PostgreSQL. As migrações `migrations/001_initial.sql`, `migrations/002_auth_providers.sql`, `migrations/003_marketplace_core.sql`, `migrations/004_marketplace_governance.sql` e `migrations/005_verified_artist_reviews.sql` criam contas, identidades OAuth, sessões, estado isolado por conta, perfis e tabelas do marketplace. Execute-as em ordem em uma instância PostgreSQL. A quarta migração adiciona consentimentos, verificações, recuperação de senha, favoritos, avaliações, assinaturas, campanhas regionais e protocolos de denúncia sem remover dados existentes. A quinta exige que avaliações estejam vinculadas a um pedido encerrado pertencente ao contratante e ao artista avaliados, tanto na API quanto no banco. No PowerShell, defina `DATABASE_URL` para a sessão e rode:
 
 ```powershell
-$env:DATABASE_URL = "postgresql://usuario:senha@host:5432/banco?sslmode=require"
+$env:DATABASE_URL = "postgresql://usuario:senha@host:5432/banco?sslmode=verify-full"
 psql $env:DATABASE_URL -v ON_ERROR_STOP=1 -f migrations\001_initial.sql
 psql $env:DATABASE_URL -v ON_ERROR_STOP=1 -f migrations\002_auth_providers.sql
 psql $env:DATABASE_URL -v ON_ERROR_STOP=1 -f migrations\003_marketplace_core.sql
@@ -57,7 +57,7 @@ psql $env:DATABASE_URL -v ON_ERROR_STOP=1 -f migrations\005_verified_artist_revi
 ### Configurar no Supabase
 
 1. Crie um projeto PostgreSQL no Supabase e escolha a região mais próxima dos usuários. Guarde a senha do banco em um gerenciador de senhas.
-2. No projeto, use **Connect → Session pooler** e copie a URI PostgreSQL. Substitua o marcador de senha pela senha do banco e use `sslmode=require`.
+2. No projeto, use **Connect → Session pooler** e copie a URI PostgreSQL. Substitua o marcador de senha pela senha do banco e use `sslmode=verify-full`. Em produção, o backend recusa conexões sem validação do certificado TLS; se a cadeia de certificados não for confiável, configure a CA oficial do provedor em vez de desativar a validação.
 3. Crie `.env` a partir de `.env.example` e preencha `DATABASE_URL` e `APP_BASE_URL` com a URL local exibida pelo Vite. Nesta sessão, o app está em `http://localhost:5174`; se a porta mudar, atualize também os endereços de retorno OAuth. O `.env` está ignorado pelo Git.
 4. Execute as cinco migrações acima, na ordem. Também é possível colar o conteúdo de cada arquivo no **SQL Editor** do Supabase, executando um por vez.
 

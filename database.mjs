@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
+import { enforceProductionDatabaseTls } from './database-security.mjs';
 
 const { Pool } = pg;
 const connectionString = process.env.DATABASE_URL?.trim();
+enforceProductionDatabaseTls(connectionString, process.env.NODE_ENV);
 const pool = connectionString
   ? new Pool({
       connectionString,
