@@ -591,7 +591,12 @@ export async function handleAuthRequest(req, res, url) {
     const rating = Number(body.rating);
     const comment = typeof body.comment === 'string' ? body.comment.trim() : '';
     const contactRequestId = typeof body.contactRequestId === 'string' &&
-      /^[0-9a-f-]{36}$/.test(body.contactRequestId) ? body.contactRequestId : null;
+      /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(body.contactRequestId)
+      ? body.contactRequestId
+      : null;
+    if (!contactRequestId) {
+      throw sendError('Só é possível avaliar após o encerramento de um pedido relacionado ao artista.', 400);
+    }
     if (!Number.isInteger(rating) || rating < 1 || rating > 5 || comment.length > 1000) {
       throw sendError('Informe uma nota de 1 a 5 e um comentário válido.', 400);
     }

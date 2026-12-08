@@ -701,20 +701,37 @@ export async function listArtistFavorites(accountId) {
 
 export async function createArtistReview({ reviewerAccountId, artistSlug, rating, comment, contactRequestId }) {
   const db = requirePool();
-  const result = await db.query(
-    `INSERT INTO artist_reviews (
-       id, reviewer_account_id, artist_account_id, contact_request_id, rating, comment
-     )
-     SELECT $1, $2, artist_profiles.account_id, $3, $4, $5
-       FROM artist_profiles
-      WHERE artist_profiles.public_slug = $6
-        AND artist_profiles.is_published = true
-        AND artist_profiles.account_id <> $2
-     RETURNING id, rating, comment, status, created_at`,
-    [randomUUID(), reviewerAccountId, contactRequestId || null, rating, comment, artistSlug],
-  );
-  if (!result.rowCount) throw Object.assign(new Error('Não foi possível registrar a avaliação deste perfil.'), { status: 404 });
-  return result.rows[0];
+  if (!contactRequestId) {
+    throw Object.assign(new Error('Uma avaliação exige um pedido encerrado relacionado ao artista.'), { status: 400 });
+  }
+  try {
+    const result = await db.query(
+      `INSERT INTO artist_reviews (
+         id, reviewer_account_id, artist_account_id, contact_request_id, rating, comment
+       )
+       SELECT $1, $2, artist_profiles.account_id, contact_requests.id, $4, $5
+         FROM artist_profiles
+         JOIN contact_requests
+           ON contact_requests.artist_account_id = artist_profiles.account_id
+        WHERE artist_profiles.public_slug = $6
+          AND artist_profiles.is_published = true
+          AND artist_profiles.account_id <> $2
+          AND contact_requests.id = $3
+          AND contact_requests.requester_account_id = $2
+          AND contact_requests.status = 'closed'
+       RETURNING id, rating, comment, status, created_at`,
+      [randomUUID(), reviewerAccountId, contactRequestId, rating, comment, artistSlug],
+    );
+    if (!result.rowCount) {
+      throw Object.assign(new Error('A avaliação exige um pedido encerrado entre sua conta e este artista.'), { status: 403 });
+    }
+    return result.rows[0];
+  } catch (error) {
+    if (error.code === '23505' && error.constraint === 'artist_reviews_one_per_request_idx') {
+      throw Object.assign(new Error('Este pedido já possui uma avaliação.'), { status: 409 });
+    }
+    throw error;
+  }
 }
 
 export async function listArtistReviews(artistSlug) {
